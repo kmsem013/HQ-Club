@@ -10,15 +10,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
       - run: npm ci
-      - run: supabase start > /dev/null
+      - run: npx --yes supabase@3.8.0 start > /dev/null
       - run: |
-          eval "$(supabase status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=')"
+          eval "$(npx --yes supabase@3.8.0 status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=')"
           LOCAL_ADMIN="$SERVICE_ROLE_KEY" node scripts/local-members.ts
           unset SERVICE_ROLE_KEY
           LOCAL_PUBLIC="$ANON_KEY" node tests/api.ts
       - if: always()
-        run: supabase stop
+        run: npx --yes supabase@3.8.0 stop
