@@ -97,3 +97,9 @@ O painel da organização indicou plano Free com 0 de 1 GB de Storage e 0 de 5 G
 | Total | 35 | 885853839 | 1789022 |
 
 Ocupação verificada de 887642861 bytes em 70 objetos privados. O upload verificou o SHA-256 de cada objeto por download antes de ativar a edição. A conferência de catálogo, IDs, paginação, versões e caminhos encontrou 35 correspondências. A consulta cruzada com storage.objects não encontrou objetos ausentes ou tamanhos divergentes. Infinito #1 ficou de fora por exceder o limite individual. A reserva operacional de 100 MB deixa 12357139 bytes livres no orçamento inicial, antes de outros usos da organização. Consulte o painel novamente antes de qualquer novo lote.
+
+## Medição local com WebP
+
+Em oito lotes de scan com altura máxima 1800 e qualidade 82, as 77 edições disponíveis mantiveram a contagem de páginas do inventário e totalizaram 631853970 bytes de CBZ, redução de 74,17%. A maior foi Infinito #1 com 17132904 bytes. Todas ficaram abaixo de 50 MB. Três leituras completas desses CBZ transfeririam 1895561910 bytes antes de capas, novas tentativas e demais operações.
+
+Somando as capas do inventário e a reserva de 100 MB, restariam 263873626 bytes de 1 GB antes de avatares e outros usos. A estimativa pressupõe substituição completa das versões anteriores. Os 16 arquivos pendentes ainda precisam ser medidos. Nenhum envio, exclusão ou consulta de cota remota nesta medição.

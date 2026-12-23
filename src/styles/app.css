@@ -1071,3 +1071,26 @@ button.stage {
     animation: none !important;
   }
 }
+
+.club-icon { position: relative; }
+.club-icon small {
+  position:absolute;
+  top:0;
+  right:0;
+  border-radius:12px;
+  background:var(--gold);
+  color:#090912;
+  padding:1px 5px;
+}
+.next-load {
+  position:absolute;
+  bottom:84px;
+  right:12px;
+  color:var(--gold);
+  background:#090912ed;
+  font-size:.85rem;
+}
+.toolbar.bottom { flex-wrap:wrap; }
+.toolbar.bottom input { min-width:40px; flex:1; max-width:500px; }
+.toolbar.bottom button { white-space:nowrap; padding-inline:5px; }
+.drawer [hidden], .reader [hidden] { display:none; }

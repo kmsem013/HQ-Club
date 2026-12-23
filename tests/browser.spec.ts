@@ -197,6 +197,7 @@ test("Kthoom, renovação, modos, diário, conclusão, perfil e PNG", async ({ p
   await page.getByText("Sair da conta").click();
   await expect(page.getByText("Entre no clube")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("hq:logout-test"))).toBeNull();
+  expect(await cacheKeys(page)).toHaveLength(0);
 });
 for (const [i, name] of ["ZIP", "RAR4", "RAR5", "PDF"].entries())
   test("leitor " + name, async ({ page }) => {
@@ -292,4 +293,115 @@ test("arquivo grande bloqueado antes de obter URL", async ({ page }) => {
   await page.getByText("Ler edição", { exact: true }).click();
   await expect(page.getByText("Tentar novamente")).toBeVisible();
   expect(signed).toBe(false);
+});
+
+async function cacheKeys(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<string[]>((resolve, reject) => {
+        const req = indexedDB.open("hq-club-books");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          const keys = db.transaction("books").objectStore("books").getAllKeys();
+          keys.onsuccess = () => {
+            resolve(keys.result.map(String));
+            db.close();
+          };
+        };
+      }),
+  );
+}
+
+test.describe("Toque", () => {
+  test.use({ hasTouch: true });
+  test("zonas, atalhos, discussão protegida e retomada sem novo download", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const t = await setup(page);
+    let downloads = 0;
+    page.on("request", (r) => {
+      if (r.method() === "GET" && r.url().includes(".cbz?")) downloads++;
+    });
+    await page.goto("./?token_hash=fixture");
+    await page.getByText("Ler edição", { exact: true }).click();
+    const counter = page.getByLabel("Ir para página", { exact: true });
+    await expect(counter).toHaveText("1 / 3");
+    await page.touchscreen.tap(330, 350);
+    await expect(counter).toHaveText("2 / 3");
+    await page.keyboard.press("Shift+Space");
+    await expect(counter).toHaveText("1 / 3");
+    await page.keyboard.press("End");
+    await expect(counter).toHaveText("3 / 3");
+    await page.getByText("Pré-carregar próxima edição").click();
+    await expect(page.getByText("Próxima edição pronta")).toBeVisible();
+    expect(await cacheKeys(page)).toHaveLength(2);
+    await page.keyboard.press("Home");
+    await counter.click();
+    await page.getByRole("spinbutton").fill("2");
+    await page.getByRole("button", { name: "Ir", exact: true }).click();
+    await page.getByLabel(/Clube · 0/).click();
+    await page.locator(".drawer summary").first().click();
+    await page.getByPlaceholder("Escreva sua mensagem…").fill("Página dois");
+    await page.getByText("Comentar", { exact: true }).click();
+    await expect.poll(() => t.comments?.[0]?.page).toBe(2);
+    await page.keyboard.press("Escape");
+    const before = downloads;
+    expect(before).toBeGreaterThan(0);
+    await page.reload();
+    await expect(page.locator(".spread img")).toBeVisible();
+    expect(downloads).toBe(before);
+  });
+});
+test("LRU mantém três HQs e exige autorização para reabrir", async ({ page }) => {
+  const t = await setup(page);
+  await page.goto("./?token_hash=fixture");
+  await page.locator("section.hero").waitFor();
+  for (const i of [0, 1, 2, 0, 3]) {
+    await page.evaluate((id) => {
+      location.hash = "/reader/" + id;
+    }, t.comics[i].id);
+    await expect(page.locator(".spread img").first()).toBeVisible();
+    await page.getByLabel("Fechar", { exact: true }).click();
+    await expect(page.locator(".stage")).toHaveCount(0);
+  }
+  expect((await cacheKeys(page)).sort()).toEqual(
+    [0, 2, 3].map((i) => uid + ":" + t.comics[i].checksum).sort(),
+  );
+  await page.route("**/object/sign/comics/**", (route) =>
+    route.fulfill({ status: 403, json: { message: "denied" } }),
+  );
+  await page.evaluate((id) => {
+    location.hash = "/reader/" + id;
+  }, t.comics[0].id);
+  await expect(page.getByText("Tentar novamente")).toBeVisible();
+});
+
+test("deslocamento em dupla e contador sem spoilers", async ({ page }) => {
+  const t = await setup(page);
+  t.reader_preferences[0].mode = "double";
+  t.reader_preferences[0].spoiler_protection = false;
+  t.comments = [false, true].map((is_spoiler, i) => ({
+    comic_id: t.comics[0].id,
+    page: 2,
+    id: String(i),
+    user_id: uid,
+    is_spoiler,
+    body: "teste",
+    updated_at: "0",
+    created_at: "0",
+  }));
+  t.comment_reactions = [
+    { comment_id: "0", user_id: "1" },
+    { comment_id: "0", user_id: uid },
+    { comment_id: "1", user_id: "2" },
+  ];
+  await page.goto("./?token_hash=fixture");
+  await page.getByText("Ler edição", { exact: true }).click();
+  await expect(page.getByLabel(/Clube · 1/)).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.locator(".spread img")).toHaveCount(2);
+  await page.getByLabel("Preferências").click();
+  await page.getByText("Ajustar deslocamento de página dupla").click();
+  await expect(page.locator(".spread img")).toHaveCount(1);
+  await expect(page.getByLabel("Ir para página")).toHaveText("3 / 3");
 });

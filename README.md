@@ -62,3 +62,18 @@ Para rodar a coleção, guarde backup e use comics:sync com --authorized --ids=I
 - [Publicação, contas, backup e solução de problemas](docs/DEPLOYMENT.md)
 - [Critérios, testes e pendências](docs/IMPLEMENTATION_STATUS.md)
 - [Licenças](THIRD_PARTY_NOTICES.md)
+
+### Atalhos e cache do leitor
+
+Toque nos quartos laterais para virar a página ou no centro para alternar os controles. Com zoom acima de 100%, use as setas para navegar e arraste para ler. Duplo toque alterna o zoom. Espaço avança, Shift+Espaço volta, Home e End vão aos extremos, F alterna tela cheia quando disponível e B alterna o marcador. Clique no contador para escolher a página. Em paisagem e modo duplo, ajuste o deslocamento em Preferências. O ajuste vale para a edição aberta.
+
+Em Notas ou Clube, alterne entre diário e conversa da página. O contador soma curtidas de outros leitores em comentários liberados da edição. O pré-carregamento manual aparece a partir de 80% quando existe outra edição disponível. Ele consome tráfego e pode ser cancelado. A primeira leitura em cada dispositivo continua exigindo download.
+
+### WebP opcional
+
+```sh
+npm run comics:scan -- --optimize-webp --max-height 1800 --quality 82
+npm run comics:import -- --dry-run --optimize-webp --max-height 1800 --quality 82
+```
+
+Sem a opção, o conteúdo das imagens segue o fluxo original. A conversão é com perdas, preserva a proporção e não amplia páginas pequenas. Confira letras pequenas e páginas duplas antes de substituir edições. A simulação estima o lote com armazenamento vazio. Para migrar um acervo ocupado, confira espaço livre e tráfego, substitua em pequenos lotes e só remova versões antigas depois de validar as novas. Repita os parâmetros em cada operação. Não use a capacidade final como estimativa de espaço durante a troca.

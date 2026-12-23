@@ -1,3 +1,4 @@
+import { clearBooks } from "./bookCache";
 import { createClient } from "@supabase/supabase-js";
 import { createContext, useContext } from "react";
 import { QueryClient } from "@tanstack/react-query";
@@ -76,8 +77,12 @@ export async function save(request: PromiseLike<{ error: unknown }>) {
   }
 }
 export function clear() {
+  const cleanup = clearBooks().catch(() =>
+    notify("Não foi possível apagar o cache. Limpe os dados do site."),
+  );
   cache.clear();
   for (const k of Object.keys(localStorage)) if (k.startsWith("hq:")) localStorage.removeItem(k);
+  return cleanup;
 }
 export async function changePreferences(uid: string, patch: Partial<Rows["reader_preferences"]>) {
   const key = ["club", uid];
@@ -92,7 +97,7 @@ export async function changePreferences(uid: string, patch: Partial<Rows["reader
   }
 }
 export async function logout() {
-  clear();
+  await clear();
   await db.auth.signOut({ scope: "local" });
   location.replace(import.meta.env.BASE_URL + "#/login");
 }

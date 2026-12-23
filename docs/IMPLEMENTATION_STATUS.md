@@ -81,3 +81,8 @@ Passou indica verificação local, em homologação ou em produção do critéri
 ## Limites operacionais
 
 A leitura no navegador usa exclusivamente os derivados CBZ. O original local de Infinito inclui conteúdo extra, separado pelo checksum conforme READING_ORDER. Sem reamostragem das imagens de HQ em ZIP/RAR. Não foram contratados serviços. A homologação em dispositivos físicos permanece pendente. Para os próximos passos, consulte DEPLOYMENT e README. Para a operação, valide direitos, backups, limites e revogação e teste o app em ao menos dois dispositivos.
+
+## Melhorias de leitura
+Plano de validação local — medir WebP 1800/82 sem sincronizar, verificar LRU e saída da sessão, navegação e comentários por página com spoilers. Preservar acervo remoto até decisão sobre qualidade e capacidade.
+
+Implementadas as quatro melhorias. WebP é opt-in e dispensa rotação para os arquivos medidos se houver migração em lotes. AC21 verificado em navegador com limpeza após saída e acesso negado mesmo com cache. Lint, TypeScript, build, 6 testes unitários e 17 de navegador passaram, incluindo CHECK_LOCAL_BOOK=yes, LRU, toque, deslocamento, comentários e contador protegido. Supabase simulado nos testes de navegador. A qualidade visual da recompressão exige avaliação humana antes da substituição. Sem alteração de produção.

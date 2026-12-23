@@ -8,17 +8,18 @@ import {
   Settings,
   Grid2x2,
   Notebook,
+  MessageCircle,
   Minus,
   Plus,
   X,
 } from "lucide-react";
 import { useClub, db, save, notify, cache, type Club } from "../../lib/db";
-import { title, type Book } from "../../lib/domain";
+import { protect, title, type Book } from "../../lib/domain";
 import { record } from "../../lib/progress";
-import { Composer, Notes } from "../Social";
+import { Composer, Discussion, Notes } from "../Social";
 import { Rate } from "../../components/Common";
 import { Preferences } from "../Profile";
-import { ReaderAdapter } from "./adapter";
+import { ReaderAdapter, StorageProvider } from "./adapter";
 export function Reader() {
   const { id } = useParams(),
     c = useClub(),
@@ -30,7 +31,7 @@ export function Reader() {
   const ref = useRef<ReaderAdapter | null>(null);
   useEffect(() => {
     if (!b?.availability) return;
-    const a = new ReaderAdapter();
+    const a = new ReaderAdapter(new StorageProvider(c.id));
     ref.current = a;
     fail("");
     show([]);
@@ -44,7 +45,7 @@ export function Reader() {
       ref.current = null;
       a.close();
     };
-  }, [b?.checksum, b?.availability, load]);
+  }, [c.id, b?.checksum, b?.availability, load]);
   if (!b?.availability)
     return (
       <p>
@@ -68,7 +69,7 @@ export function Reader() {
         <Link to={"/comic/" + id}>Cancelar</Link>
       </section>
     );
-  return <Viewer b={b} pages={pages} adapter={ref.current!} />;
+  return <Viewer key={b.id} b={b} pages={pages} adapter={ref.current!} />;
 }
 function Page({ blob, n, onSize }: { blob: Blob; n: number; onSize?: (n: number, r: number) => void }) {
   const [url, set] = useState("");
@@ -106,7 +107,9 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
   const vertical = c.pref.mode === "vertical",
     rtl = c.pref.direction === "rtl";
   const double = c.pref.mode === "double" && width >= 760 && width >= height;
-  const pair = double && page > 1 && page < total && ratios[page] <= 1 && ratios[page + 1] <= 1;
+  const [offset, shift] = useState(false);
+  const firstPair = offset ? 3 : 2;
+  const pair = double && page >= firstPair && page < total && ratios[page] <= 1 && ratios[page + 1] <= 1;
   const end = pair ? page + 1 : page;
   const next = c.books.find((x) => x.reading_order > b.reading_order && x.availability);
   useLayoutEffect(() => {
@@ -203,7 +206,8 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
     go(
       forward
         ? end + 1
-        : page - (double && page > 3 && ratios[page - 1] <= 1 && ratios[page - 2] <= 1 ? 2 : 1),
+        : page -
+            (double && page >= firstPair + 2 && ratios[page - 1] <= 1 && ratios[page - 2] <= 1 ? 2 : 1),
     );
   }
   function magnify(z: number) {
@@ -211,14 +215,53 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
     scale(value);
     void save(db.from("reader_preferences").update({ zoom: value }).eq("user_id", c.id));
   }
+  function bookmark() {
+    if (mark) void save(db.from("bookmarks").delete().eq("id", mark.id));
+    else {
+      const label = prompt("Nome do marcador", "Página " + page);
+      if (label !== null)
+        void save(db.from("bookmarks").insert({ comic_id: b.id, page, label: label.slice(0, 120) }));
+    }
+  }
+  function fullscreen() {
+    if (!document.fullscreenEnabled) return;
+    void (
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen()
+    ).catch(() => notify("Tela cheia indisponível"));
+  }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).matches("textarea,input,select,button:not(.stage)")) return;
+      if (e.key === "Escape") {
+        open("");
+        return;
+      }
+      if (
+        panel ||
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey ||
+        (e.target as HTMLElement).closest("textarea,input,select,[contenteditable],a")
+      )
+        return;
+      if (e.key === " " && !(e.target as HTMLElement).closest("button:not(.stage)")) {
+        e.preventDefault();
+        move(!e.shiftKey);
+        return;
+      }
+      if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        go(e.key === "Home" ? 1 : total);
+        return;
+      }
+      if (!e.repeat && e.key.toLowerCase() === "b") bookmark();
+      if (!e.repeat && e.key.toLowerCase() === "f") fullscreen();
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         move((e.key === "ArrowRight") !== rtl);
       }
-      if (e.key === "Escape") open("");
+
       if (e.key === "h") toggle(!controls);
       if (e.key === "+" || e.key === "-") magnify(zoom + (e.key === "+" ? 0.25 : -0.25));
     };
@@ -244,10 +287,29 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
     a.addEventListener("scroll", scroll);
     return () => a.removeEventListener("scroll", scroll);
   }, [vertical, adapter]);
-  const touch = useRef({ x: 0, y: 0, dist: 0, last: 0, z: 1 });
+  const tap = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(tap.current);
+      tap.current = undefined;
+    },
+    [page, panel],
+  );
+  const touch = useRef({ x: 0, y: 0, dist: 0, ignoreUntil: 0, z: 1 });
   const t = touch.current;
   const mode = c.pref.fit;
   const mark = c.bookmarks.find((m) => m.comic_id === b.id && m.page === page);
+  const visibleComments = c.comments.filter(
+    (x) =>
+      x.comic_id === b.id && !x.deleted && !protect(c.done(b), x.is_spoiler, c.pref.spoiler_protection),
+  );
+  const ids = new Set(visibleComments.map((x) => x.id));
+  const threads = new Set(
+    visibleComments.filter((x) => !x.parent_id || ids.has(x.parent_id)).map((x) => x.id),
+  );
+  const count = c.comment_reactions.filter(
+    (r) => r.user_id !== c.id && threads.has(r.comment_id),
+  ).length;
   const style = (n: number) => {
     const r = ratios[n] ?? 0.65;
     const w =
@@ -273,8 +335,29 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
         className={"stage " + (vertical ? "vertical" : "")}
         ref={area}
         aria-label="Páginas"
-        onClick={() => toggle(!controls)}
-        onDoubleClick={() => magnify(zoom === 1 ? 2 : 1)}
+        onClick={(e) => {
+          if (panel) {
+            open("");
+            return;
+          }
+          if (!e.detail) {
+            toggle(!controls);
+            return;
+          }
+          if (Date.now() < t.ignoreUntil) return;
+          if (tap.current !== undefined) {
+            clearTimeout(tap.current);
+            tap.current = undefined;
+            magnify(zoom === 1 ? 2 : 1);
+            return;
+          }
+          const x = e.clientX / width;
+          tap.current = window.setTimeout(() => {
+            tap.current = undefined;
+            if (zoom <= 1 && (x < 0.25 || x > 0.75)) move(x > 0.75 !== rtl);
+            else toggle(!controls);
+          }, 280);
+        }}
         onTouchStart={(e) => {
           const [a, d] = Array.from(e.touches);
           t.x = a.clientX;
@@ -294,6 +377,7 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
         }}
         onTouchEnd={(e) => {
           if (t.dist) {
+            t.ignoreUntil = Date.now() + 400;
             magnify(zoom);
             return;
           }
@@ -301,10 +385,7 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
             dx = a.clientX - t.x;
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(a.clientY - t.y) && zoom <= 1 && !vertical)
             move(dx < 0 !== rtl);
-          if (Math.abs(dx) < 8 && Math.abs(a.clientY - t.y) < 8) {
-            if (Date.now() - t.last < 320) magnify(zoom === 1 ? 2 : 1);
-            t.last = Date.now();
-          }
+          if (Math.abs(dx) > 8 || Math.abs(a.clientY - t.y) > 8) t.ignoreUntil = Date.now() + 350;
         }}
       >
         <div
@@ -340,6 +421,15 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
               <X />
             </Link>
             <strong>{title(b)}</strong>
+            <button
+              type="button"
+              className="club-icon"
+              aria-label={"Clube · " + count + " reações na edição"}
+              onClick={() => open("club")}
+            >
+              <MessageCircle />
+              {count > 0 && <small>{count}</small>}
+            </button>
             <button type="button" aria-label="Preferências" onClick={() => open("prefs")}>
               <Settings />
             </button>
@@ -349,33 +439,11 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
             <button type="button" aria-label="Anotar" onClick={() => open("notes")}>
               <Notebook />
             </button>
-            <button
-              type="button"
-              aria-label="Marcador"
-              aria-pressed={!!mark}
-              onClick={() => {
-                if (mark) void save(db.from("bookmarks").delete().eq("id", mark.id));
-                else {
-                  const label = prompt("Nome do marcador", "Página " + page);
-                  if (label !== null)
-                    void save(
-                      db.from("bookmarks").insert({ comic_id: b.id, page, label: label.slice(0, 120) }),
-                    );
-                }
-              }}
-            >
+            <button type="button" aria-label="Marcador" aria-pressed={!!mark} onClick={bookmark}>
               <Bookmark />
             </button>
             {document.fullscreenEnabled && (
-              <button
-                type="button"
-                aria-label="Tela cheia"
-                onClick={() =>
-                  document.fullscreenElement
-                    ? document.exitFullscreen()
-                    : document.documentElement.requestFullscreen()
-                }
-              >
+              <button type="button" aria-label="Tela cheia" onClick={fullscreen}>
                 <Maximize />
               </button>
             )}
@@ -397,9 +465,9 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
               value={page}
               onChange={(e) => go(+e.target.value)}
             />
-            <span>
+            <button type="button" aria-label="Ir para página" onClick={() => open("jump")}>
               {page} / {total}
-            </span>
+            </button>
             <button type="button" aria-label="Próxima" onClick={() => move(true)}>
               <ChevronRight />
             </button>
@@ -417,12 +485,50 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
           </div>
         </>
       )}
+      {next && end >= Math.ceil(total * 0.8) && (
+        <Preload
+          key={next.checksum}
+          book={next}
+          uid={c.id}
+          visible={controls && (!panel || panel === "finish")}
+        />
+      )}
       {panel && (
         <div className="drawer">
           <button type="button" aria-label="Voltar à leitura" onClick={() => open("")}>
             <X />
           </button>
-          {panel === "prefs" && <Preferences />}
+          {panel === "jump" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                go(Number(new FormData(e.currentTarget).get("number")));
+              }}
+            >
+              <label>
+                Ir para página{" "}
+                <input name="number" type="number" required min={1} max={total} defaultValue={page} />
+              </label>
+              <button type="submit">Ir</button>
+            </form>
+          )}
+          {panel === "prefs" && (
+            <>
+              <Preferences />
+              {double && (
+                <button
+                  type="button"
+                  aria-pressed={offset}
+                  onClick={() => {
+                    shift(!offset);
+                    go(page === 1 ? 1 : offset ? Math.max(2, page - 1) : Math.min(total, page + 1));
+                  }}
+                >
+                  Ajustar deslocamento de página dupla
+                </button>
+              )}
+            </>
+          )}
           {panel === "thumb" && (
             <div className="shelf">
               {pages.map((blob, i) => (
@@ -430,11 +536,23 @@ function Viewer({ b, pages, adapter }: { b: Book; pages: Blob[]; adapter: Reader
               ))}
             </div>
           )}
-          {panel === "notes" && (
+          {(panel === "notes" || panel === "club") && (
             <>
               <h2>Página {page}</h2>
-              <Composer b={b} page={page} />
-              <Notes b={b} />
+              <div className="row">
+                <button type="button" aria-pressed={panel === "notes"} onClick={() => open("notes")}>
+                  Notas
+                </button>
+                <button type="button" aria-pressed={panel === "club"} onClick={() => open("club")}>
+                  Clube
+                </button>
+              </div>
+              <div hidden={panel !== "notes"}>
+                <Notes b={b} page={page} />
+              </div>
+              <div hidden={panel !== "club"}>
+                <Discussion b={b} page={page} />
+              </div>
             </>
           )}
           {panel === "finish" && (
@@ -484,6 +602,45 @@ function Thumb({ blob, n, go }: { blob: Blob; n: number; go: (n: number) => void
     <button type="button" ref={ref} className="thumb" onClick={() => go(n)}>
       {visible && <Page blob={blob} n={n} />}
       {n}
+    </button>
+  );
+}
+
+function Preload({ book, uid, visible }: { book: Book; uid: string; visible: boolean }) {
+  const active = useRef<AbortController | null>(null);
+  const [label, setLabel] = useState("Pré-carregar próxima edição");
+  useEffect(() => () => active.current?.abort(), []);
+  return (
+    <button
+      type="button"
+      hidden={!visible}
+      className="next-load"
+      disabled={label === "Próxima edição pronta"}
+      onClick={async () => {
+        if (active.current) {
+          active.current.abort();
+          active.current = null;
+          setLabel("Pré-carregar próxima edição");
+          return;
+        }
+        const ctrl = new AbortController();
+        active.current = ctrl;
+        const provider = new StorageProvider(uid);
+        setLabel("Cancelar download");
+        try {
+          await provider.download(book, ctrl.signal, (n) => {
+            if (!ctrl.signal.aborted) setLabel("Cancelar · " + n + "%");
+          });
+          if (!ctrl.signal.aborted)
+            setLabel(provider.stored ? "Próxima edição pronta" : "Cache indisponível");
+        } catch {
+          if (!ctrl.signal.aborted) setLabel("Tentar pré-carregar novamente");
+        } finally {
+          if (active.current === ctrl) active.current = null;
+        }
+      }}
+    >
+      {label}
     </button>
   );
 }

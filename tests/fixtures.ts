@@ -77,7 +77,12 @@ export async function fixtures(dir: string) {
     Object.entries(inputs).map(async ([name, bytes]) => {
       const path = dir + "/" + name;
       fs.writeFileSync(path, bytes);
-      return convert(path);
+      return convert(
+        path,
+        undefined,
+        undefined,
+        name === "RAR5" ? { height: 1800, quality: 82 } : undefined,
+      );
     }),
   );
 }

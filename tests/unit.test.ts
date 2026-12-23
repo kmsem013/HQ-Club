@@ -153,3 +153,27 @@ test("capacidade falha fechada e respeita margem, limite de objeto e tráfego", 
   expect(capacity(items, 1e9, 50e6, NaN, 5e9)).toBe(false);
   expect(capacity(items, 1e9, 50e6, 0, 10e6)).toBe(false);
 });
+
+test("WebP opcional preserva ordem, proporções e originais", async () => {
+  const { convert } = await import("../scripts/extract-covers.ts");
+  const { unzipSync, zipSync } = await import("fflate");
+  const { default: sharp } = await import("sharp");
+  const file = fs.mkdtempSync(os.tmpdir() + "/hq-webp-") + "/test.cbz";
+  const png = await sharp({ create: { width: 500, height: 1000, channels: 3, background: "red" } })
+    .png()
+    .toBuffer();
+  const small = await sharp(png).resize(100).png().toBuffer();
+  const source = zipSync({ "10.png": small, "2.png": png });
+  fs.writeFileSync(file, source);
+  const { book } = await convert(file, undefined, undefined, { height: 600, quality: 82 });
+  const pages = unzipSync(book);
+  expect(Object.keys(pages)).toEqual(["0001.webp", "0002.webp"]);
+  expect(await sharp(pages["0001.webp"]).metadata()).toMatchObject({
+    width: 300,
+    height: 600,
+    format: "webp",
+  });
+  expect((await sharp(pages["0002.webp"]).metadata()).height).toBe(200);
+  expect(fs.readFileSync(file).equals(source)).toBe(true);
+  expect(Object.keys(unzipSync((await convert(file)).book))).toEqual(["0001.png", "0002.png"]);
+});

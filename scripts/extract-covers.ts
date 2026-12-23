@@ -23,7 +23,12 @@ export function signature(b: Buffer) {
 }
 const run = (bin: string, args: string[], maxBuffer = 2000000) =>
   execFileSync(bin, args, { maxBuffer, timeout: 90000, env: { ...process.env, LC_ALL: "C.UTF-8" } });
-export async function convert(file: string, override?: number, lastPage?: number) {
+export async function convert(
+  file: string,
+  override?: number,
+  lastPage?: number,
+  webp?: { height: number; quality: number },
+) {
   assert(fs.statSync(file).size <= 180e6);
   const format = signature(fs.readFileSync(file).subarray(0, 8));
   const images: { name: string; data: Buffer }[] = [];
@@ -77,6 +82,14 @@ export async function convert(file: string, override?: number, lastPage?: number
     const source = sharp(img.data, { limitInputPixels: 32000000, failOn: "error" });
     const meta = await source.metadata();
     assert(["jpeg", "png", "webp"].includes(meta.format) && !meta.pages);
+    if (webp) {
+      entries[String(i + 1).padStart(4, "0") + ".webp"] = await source
+        .rotate()
+        .resize({ height: webp.height, withoutEnlargement: true })
+        .webp({ quality: webp.quality })
+        .toBuffer();
+      continue;
+    }
     await source.resize(2).toBuffer();
     entries[String(i + 1).padStart(4, "0") + "." + (meta.format === "jpeg" ? "jpg" : meta.format)] =
       img.data;

@@ -1,3 +1,4 @@
+import { cacheGeneration, cachedBook } from "../../lib/bookCache";
 import { db } from "../../lib/db";
 import type { Book } from "../../lib/domain";
 export function validate(bytes: ArrayBuffer, count: number) {
@@ -22,13 +23,32 @@ export function validate(bytes: ArrayBuffer, count: number) {
   }
   if (!n || n !== count || d.getUint32(i, true) !== 0x02014b50) throw Error("CBZ inválido");
 }
+async function checksum(buffer: ArrayBuffer) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buffer)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+}
 export class StorageProvider {
+  constructor(private uid: string) {}
+  stored = false;
   async download(b: Book, signal: AbortSignal, progress: (n: number) => void) {
+    const version = cacheGeneration(),
+      key = this.uid + ":" + b.checksum;
     const size = b.file_size;
     if (!b.file_path || !size || size > 181e6) throw Error("Arquivo indisponível");
     for (let attempt = 0; attempt < 2; attempt++) {
       const { data, error } = await db.storage.from("comics").createSignedUrl(b.file_path, 60);
       if (error) throw Error("Acesso negado");
+      signal.throwIfAborted();
+      if (!attempt) {
+        const hit = await cachedBook(key, version, signal);
+        if (hit?.byteLength === size && (await checksum(hit)) === b.checksum) {
+          signal.throwIfAborted();
+          this.stored = true;
+          progress(100);
+          return hit;
+        }
+      }
       const res = await fetch(data.signedUrl, {
         signal,
         cache: "no-store",
@@ -50,10 +70,11 @@ export class StorageProvider {
         offset += value.length;
         progress(Math.floor((100 * offset) / size));
       }
-      const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf)), (n) =>
-        n.toString(16).padStart(2, "0"),
-      ).join("");
-      if (offset !== size || hash !== b.checksum) throw Error("Arquivo corrompido");
+      if (offset !== size || (await checksum(buf.buffer)) !== b.checksum)
+        throw Error("Arquivo corrompido");
+      validate(buf.buffer, b.page_count!);
+      this.stored = !!(await cachedBook(key, version, signal, buf.buffer));
+      signal.throwIfAborted();
       return buf.buffer;
     }
     throw Error("Link expirado");
@@ -78,7 +99,7 @@ export class ReaderAdapter {
     for (const listener of this.listeners) listener(this.current, this.total);
     return this.current;
   }
-  constructor(private provider = new StorageProvider()) {}
+  constructor(private provider: StorageProvider) {}
   async open(b: Book, update: (n: number) => void) {
     const signal = this.controller.signal;
     const bytes = await this.provider.download(b, signal, update);

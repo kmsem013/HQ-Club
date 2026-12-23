@@ -146,7 +146,7 @@ function Entry({ x, b }: { x: Rows["comments"] | Rows["notes"]; b?: Book }) {
           {!x.deleted && (
             <details>
               <summary>Responder</summary>
-              <Composer comment b={b} parent={x.id} />
+              <Composer comment b={b} parent={x.id} page={x.page ?? undefined} />
             </details>
           )}
         </div>
@@ -172,13 +172,15 @@ function Entry({ x, b }: { x: Rows["comments"] | Rows["notes"]; b?: Book }) {
     );
   return content;
 }
-export function Discussion({ b }: { b: Book }) {
-  const list = useClub().comments.filter((x) => x.comic_id === b.id && !x.parent_id);
+export function Discussion({ b, page }: { b: Book; page?: number }) {
+  const list = useClub().comments.filter(
+    (x) => x.comic_id === b.id && !x.parent_id && (!page || x.page === page),
+  );
   return (
     <section>
       <h2>Discussão</h2>
       <Guard b={b}>
-        <Composer b={b} comment />
+        <Composer b={b} comment page={page} />
         {list.length ? (
           list.map((x) => <Entry key={x.id} x={x} b={b} />)
         ) : (
@@ -188,12 +190,12 @@ export function Discussion({ b }: { b: Book }) {
     </section>
   );
 }
-export function Notes({ b }: { b: Book }) {
+export function Notes({ b, page }: { b: Book; page?: number }) {
   const c = useClub();
   return (
     <section>
       <h2>Notas</h2>
-      <Composer b={b} />
+      <Composer b={b} page={page} />
       {c.notes
         .filter((x) => x.comic_id === b.id)
         .map((x) => (

@@ -5,6 +5,19 @@ import { createHash } from "node:crypto";
 import { expand } from "./validate-catalog.ts";
 import { convert } from "./extract-covers.ts";
 const [, , cmd, ...args] = process.argv;
+function option(name: string, fallback: number, min: number, max: number) {
+  const i = args.findIndex((x) => x === name || x.startsWith(name + "="));
+  if (i < 0) return fallback;
+  const value = Number(args[i] === name ? args[i + 1] : args[i].slice(name.length + 1));
+  assert(
+    args.includes("--optimize-webp") && Number.isInteger(value) && value >= min && value <= max,
+    "Opção inválida " + name,
+  );
+  return value;
+}
+const height = option("--max-height", 1800, 600, 6000),
+  quality = option("--quality", 82, 1, 100);
+const webp = args.includes("--optimize-webp") ? { height, quality } : undefined;
 const rows = expand();
 assert.deepEqual(rows, JSON.parse(fs.readFileSync("catalog/reading-order.json", "utf8")));
 const map: Record<string, { file: string; cover?: number }> = fs.existsSync("comics-local/map.json")
@@ -60,6 +73,7 @@ for (const row of rows) {
       path.resolve(files[0]),
       map[id]?.cover,
       lastPage,
+      webp,
     );
     if (args.includes("--free-eligible") && book.length > 50e6) {
       console.log("Excluída por tamanho", id, book.length);
