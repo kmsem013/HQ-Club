@@ -9,9 +9,9 @@ const local = () =>
 const mailbox = "http://127.0.0.1:54324/api/v1/";
 async function login(name: string) {
   const db = local(),
-    email = name + "@example.test";
+    email = name + "@example.com";
   const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-  assert(!error);
+  assert(!error, error?.code ?? error?.message);
   for (let i = 0; i < 30; i++) {
     const inbox = await (await fetch(mailbox + "messages")).json();
     const letter = inbox.messages.find((m: { To: { Address: string }[] }) => m.To[0].Address === email);
@@ -20,7 +20,7 @@ async function login(name: string) {
       const token = msg.HTML.match(/[?&]token=([^&"]+)/)?.[1];
       assert(token);
       const result = await db.auth.verifyOtp({ token_hash: token, type: "email" });
-      assert(!result.error);
+      assert(!result.error, result.error?.code ?? result.error?.message);
       return db;
     }
     await wait(500);

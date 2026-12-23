@@ -6,7 +6,7 @@ const local = createClient("http://127.0.0.1:54321", process.env.LOCAL_ADMIN!, {
 });
 for (const participant of ["Kaio", "Caroline", "Nayra", "Outside"]) {
   const { data, error } = await local.auth.admin.createUser({
-    email: participant.toLowerCase() + "@example.test",
+    email: participant.toLowerCase() + "@example.com",
     email_confirm: true,
   });
   assert(!error && data.user);

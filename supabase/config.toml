@@ -17,3 +17,7 @@ enable_confirmations = true
 [storage]
 enabled = true
 file_size_limit = "50MiB"
+
+# Local Mailpit only, four separate identities per integration run.
+[auth.rate_limit]
+email_sent = 12
