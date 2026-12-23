@@ -27,6 +27,8 @@ async function login(name: string) {
   }
   throw Error("Mensagem local ausente");
 }
+const signup = await local().auth.signUp({email:"unknown@example.com",password:crypto.randomUUID()});
+assert.equal(signup.error?.code,"signup_disabled");
 const a = await login("kaio"),
   b = await login("caroline"),
   c = await login("nayra"),

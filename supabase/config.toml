@@ -12,7 +12,7 @@ site_url = "http://localhost:5173/HQ-Club/"
 additional_redirect_urls = ["http://localhost:5173/HQ-Club/"]
 enable_signup = false
 [auth.email]
-enable_signup = false
+enable_signup = true
 enable_confirmations = true
 [storage]
 enabled = true
