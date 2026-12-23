@@ -12,8 +12,6 @@ cp -n .env.example .env.local
 npm run dev
 ```
 
-Preencha VITE_SUPABASE_URL com https://yywpudrjkmcduomnnesd.supabase.co e VITE_SUPABASE_PUBLISHABLE_KEY com a chave pública sb_publishable_ do projeto. Reinicie o Vite e abra http://localhost:5173/HQ-Club/. Sem configuração, o formulário informa a pendência. Não existe acesso de demonstração. Nunca coloque credenciais administrativas em variáveis VITE.
-
 ## Verificação
 
 ```sh
