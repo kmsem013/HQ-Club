@@ -1,6 +1,6 @@
 # Inventário local em bytes
 
-HQs 2446385109, maior 67791465, capas 4272404, três leituras sem cache 7339155327. Atos I–II disponíveis 950682115. Reserva para capas, avatares e margem 100000000. Objetos acima de 50 MB 6. Plano, avatares e ocupação remotos não consultados. Referência https://supabase.com/pricing
+HQs 2446385109, maior 67791465, capas 4272404, três leituras sem cache 7339155327. Atos I–II disponíveis 950682115. Reserva para capas, avatares e margem 100000000. Objetos acima de 50 MB 6. O inventário local inclui edições que não foram enviadas. Referência https://supabase.com/pricing
 
 Avatares locais 66424. Ato I 511966863. Atos I e II com objetos de até 50 MB, 35 edições em 885853839 bytes, antes de capas e margem. A reserva de 100 MB é aplicada pelo importador além dos objetos medidos.
 
@@ -85,3 +85,15 @@ secret-wars-2015-006|RAR4|29|40664529|74176
 secret-wars-2015-007|RAR4|23|34199444|75086
 secret-wars-2015-008|RAR4|25|39892081|64962
 secret-wars-2015-009|RAR4|38|53920758|68546
+
+## Produção após importação
+
+O painel da organização indicou plano Free com 0 de 1 GB de Storage e 0 de 5 GB de tráfego não cacheado antes do envio. O importador confirmou 0 bytes nos três buckets inicialmente.
+
+| Ato | Edições | HQs em bytes | Capas em bytes |
+|---|---:|---:|---:|
+| I | 20 | 511966863 | 1156720 |
+| II | 15 | 373886976 | 632302 |
+| Total | 35 | 885853839 | 1789022 |
+
+Ocupação verificada de 887642861 bytes em 70 objetos privados. O upload verificou o SHA-256 de cada objeto por download antes de ativar a edição. A conferência de catálogo, IDs, paginação, versões e caminhos encontrou 35 correspondências. A consulta cruzada com storage.objects não encontrou objetos ausentes ou tamanhos divergentes. Infinito #1 ficou de fora por exceder o limite individual. A reserva operacional de 100 MB deixa 12357139 bytes livres no orçamento inicial, antes de outros usos da organização. Consulte o painel novamente antes de qualquer novo lote.

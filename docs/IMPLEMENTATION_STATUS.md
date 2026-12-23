@@ -6,7 +6,17 @@
 4. Integrar diário, discussões, perfil, conquistas e PNG.
 5. Verificar SQL isolado, build, Playwright, operação e entrega Pages. Sem mutações remotas. Docker indisponível, sem credenciais Supabase.
 
-## Relatório de entrega local
+## Produção
+
+[Site publicado](https://kmsem013.github.io/HQ-Club/) via [GitHub Actions](https://github.com/kmsem013/HQ-Club/actions/runs/51330682863). A recarga de uma rota protegida sem sessão apresentou somente a entrada em 360 e 1366 px. Aplicação, módulo do leitor, worker e manifesto retornaram HTTP 200.
+
+No projeto yywpudrjkmcduomnnesd, a verificação inicial encontrou zero tabelas públicas, políticas de Storage e buckets. As duas migrations e o seed foram aplicados em uma transação pelo editor SQL. O histórico de migrations da CLI não foi preenchido por essa via. Não repetir o db push sem conciliação. Foram confirmados 93 registros, 12 tabelas com RLS, três buckets privados, quatro políticas de Storage e zero grants de tabela para anon. O cadastro público e o acesso anônimo estão desativados. Foram salvos os redirects exatos de produção e desenvolvimento.
+
+O Security Advisor indica dois avisos sobre execução autenticada de is_club_member e progress. As funções exigem identificação por auth.uid(), têm search_path fixo e execução revogada para anon. A publicação de versões não é acessível pelo papel authenticated. A entrega de e-mails externos depende de SMTP próprio. O template padrão usa o fluxo PKCE no navegador que iniciou o login.
+
+A importação conferiu 35 edições, 20 do ato I e 15 do ato II, e as respectivas capas. Os 58 registros restantes continuam no catálogo como indisponíveis. Veja STORAGE_REPORT.md. Não há contas provisionadas até o fornecimento dos endereços dos participantes.
+
+## Histórico da entrega local
 
 A pasta foi vinculada à main existente de kmsem013/HQ-Club, preservando os originais. Sem push, publicação, alteração de contas, aplicação remota de SQL ou envio de objetos. A aplicação lê Supabase em produção. O build local sem chave mostra o aviso de configuração. Não há sessão de visitante.
 
@@ -31,43 +41,43 @@ Node 26.13.1, Chromium 159.0.8154.112, libarchive 3.8.11, pdftoppm 26.05.0. Ktho
 | npm test | 5 de 5, incluindo SQL no PGlite e fixtures próprias |
 | npm run build | Passou. Avisos não fatais de diretivas use client de dependências. Verificação de dist sem binários do acervo ou fotos |
 | CHECK_LOCAL_BOOK=yes npm run test:e2e | 14 de 14 em Chromium. 13 testes independentes do acervo e um com Novos Vingadores #1 real. HTTP e WebSocket interceptados apenas nos testes |
-| Homologação local-api | Não executada. Docker recusou o acesso ao socket local. Workflow manual preparado |
+| Homologação local-api | Passou em ambiente descartável no Actions com Supabase CLI 3.8.0. Quatro logins via Mailpit, cadastro bloqueado, RLS e API de Storage |
 
 ## Aceite
 
-Passou indica verificação local do critério descrito. Bloqueado indica que uma parte necessária ainda depende de ambiente ou acesso externo. Não há certificação de produção.
+Passou indica verificação local, em homologação ou em produção do critério descrito. Bloqueado indica que uma parte necessária ainda depende de ambiente ou acesso externo. Não há certificação de produção.
 
 | AC | Estado | Evidência e pendência |
 |---|---|---|
-| 01 | Bloqueado | Anônimo, não membro e revogação verificados no SQL isolado. Falta testar API e buckets reais |
+| 01 | Passou | Anônimo e não membro em homologação, revogação em SQL isolado, anônimo bloqueado em produção |
 | 02 | Bloqueado | Três associações permitidas e signup desativado na configuração local. Faltam UUIDs, SMTP e Magic Links reais |
 | 03 | Bloqueado | Progresso dos três no PostgreSQL e telas disponíveis. Falta sincronização entre três contas reais |
-| 04 | Bloqueado | RLS, colunas imutáveis e autoria testadas no SQL. Falta API PostgREST |
+| 04 | Passou | SQL e PostgREST isolado recusaram alteração de terceiros e troca de autoria |
 | 05 | Passou | ZIP, RAR4, RAR5 e PDF sintéticos normalizados e abertos pelo Kthoom. Uma edição real também aberta |
 | 06 | Passou | 77 capas locais, primeira imagem, metadados, carregamento sob demanda e exibição real |
 | 07 | Bloqueado | Conflito e releitura no SQL, retomada após recarga no navegador. Falta segundo dispositivo real |
 | 08 | Passou | Conferência dos dois guias, teste de expansão, IDs e atos |
 | 09 | Passou | Interseção com conjuntos distintos e reversão |
-| 10 | Bloqueado | Notas privadas isoladas em PGlite. Falta API real |
-| 11 | Bloqueado | Escrita por terceiros bloqueada em SQL e conversa testada no navegador. Falta homologar a API |
+| 10 | Passou | Notas privadas isoladas em PGlite e na API de homologação |
+| 11 | Bloqueado | Escrita por terceiros bloqueada em SQL e conversa testada no navegador. Notas verificadas pela API, falta repetir o cenário de comentários na API |
 | 12 | Passou | Recolhimento e revelação explícita, inclusive spoiler marcado |
 | 13 | Passou | Jornada, filtro e acesso em 360, 820 e 1366, setas no leitor. Falta inspeção manual completa com leitor de tela e gestos em aparelhos |
 | 14 | Passou | Sem calendário ou prazos. Ano editorial permitido |
-| 15 | Passou | Build estático, worker e recarga de rota sob /HQ-Club/. Publicação pendente |
+| 15 | Passou | Build estático, worker e recarga de rota sob /HQ-Club/. Publicação verificada |
 | 16 | Passou | Somente chave pública no build. Nenhuma credencial administrativa no cliente |
-| 17 | Bloqueado | Buckets privados no SQL, expiração simulada e renovação testada. Falta verificar URLs reais e políticas preexistentes |
+| 17 | Passou | Em produção, assinatura anônima recusada nos buckets de capas e HQs. URL de capa de cinco segundos retornou 200 e depois 400 ao expirar |
 | 18 | Bloqueado | Seed duplo, detecção de versão e migração transacional testados. Falta repetir uploads no Storage real |
 | 19 | Passou | Fluxos locais de nota, avaliação, favorito e exportação implementados. Marcadores testados no SQL e no navegador. Downloads Markdown e JSON conferidos pelo conteúdo |
 | 20 | Bloqueado | Falha de rede, retry, tamanho, checksum e cancelamento tratados. Falta medir pico de memória em aparelhos de menor capacidade |
 | 21 | Passou | Logout no navegador e limpeza de cache e pendências por código |
-| 22 | Passou | Instalação limpa, lint, tipos, testes e build documentados. Workflow remoto ainda não executado |
+| 22 | Passou | Instalação limpa, lint, tipos, testes e build documentados. Workflows executados com sucesso |
 | 23 | Passou | Somente Kthoom com BitJS no navegador. PDF e RAR convertidos localmente |
 | 24 | Passou | ParticipantAvatar e iniciais. Upload de teste em Chromium e duas imagens privadas locais 512 × 512 sem EXIF |
 | 25 | Passou | Conquistas derivadas, limiares e reversão em testes unitários |
 | 26 | Bloqueado | PNG 1080 × 1920 e 1080 × 1350 baixados e medidos. Falta Web Share nativo Android/iOS |
-| 27 | Bloqueado | Inventário real disponível. Plano e ocupação da organização desconhecidos. Nenhum upload |
-| 28 | Bloqueado | Repositório de origem confirmado e nenhum visitante. Falta validar as configurações reais do Supabase e Pages |
+| 27 | Passou | Painel Free com 0 de 1 GB de Storage e 0 de 5 GB de egress antes do envio. Inventário conferido |
+| 28 | Passou | Projetos de origem confirmados. Pages e Auth conferidos sem visitante |
 
 ## Limites operacionais
 
-A leitura no navegador usa exclusivamente os derivados CBZ. O original local de Infinito inclui conteúdo extra, separado pelo checksum conforme READING_ORDER. Sem reamostragem das imagens de HQ em ZIP/RAR. Não foram contratados serviços. A API local completa e o compartilhamento nativo permanecem sem execução. Para os próximos passos, consulte DEPLOYMENT e README. Antes de publicar, valide direitos, backups, limites e revogação e teste o app em ao menos dois dispositivos.
+A leitura no navegador usa exclusivamente os derivados CBZ. O original local de Infinito inclui conteúdo extra, separado pelo checksum conforme READING_ORDER. Sem reamostragem das imagens de HQ em ZIP/RAR. Não foram contratados serviços. A homologação em dispositivos físicos permanece pendente. Para os próximos passos, consulte DEPLOYMENT e README. Para a operação, valide direitos, backups, limites e revogação e teste o app em ao menos dois dispositivos.

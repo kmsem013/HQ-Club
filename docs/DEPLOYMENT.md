@@ -6,6 +6,8 @@ Instale Docker com acesso ao daemon e a [CLI Supabase](https://supabase.com/docs
 
 ## Supabase de produção
 
+O projeto já recebeu as migrations e o seed pelo SQL Editor. Os itens de inicialização abaixo servem para referência. Antes de novas migrations, confira e concilie o histórico da CLI com a estrutura implantada. Nunca reaplique os scripts de criação em um banco já configurado.
+
 1. Abra exclusivamente [yywpudrjkmcduomnnesd](https://supabase.com/dashboard/project/yywpudrjkmcduomnnesd). Confira tabelas e políticas preexistentes, faça backup e verifique cotas. O script espera nomes e buckets novos. Investigue conflitos antes de qualquer aplicação. Políticas permissivas anteriores em storage.objects podem abrir o acesso.
 2. Após autorização, aplique em ordem os arquivos de supabase/migrations e depois supabase/seed.sql pelo SQL Editor no projeto confirmado. Alternativamente use supabase link --project-ref yywpudrjkmcduomnnesd, confira supabase db push --dry-run e aplique supabase db push --include-seed somente depois de revisar a prévia. Não há migração remota no CI.
 3. Mantenha somente o provedor de e-mail, desative cadastro, acesso anônimo e demais provedores. Use SMTP próprio com remetente validado. Configure Site URL https://kmsem013.github.io/HQ-Club/ e redirects exatos para essa mesma URL e http://localhost:5173/HQ-Club/. Não use curingas.
