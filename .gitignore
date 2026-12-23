@@ -1,0 +1,27 @@
+.*
+!.github/
+!.gitignore
+!.env.example
+node_modules/
+dist/
+test-results/
+playwright-report/
+comics-local/*
+!comics-local/.gitkeep
+Guerras Secretas/
+Novos Vingadores/
+Vingadores/
+Infinito/
+*.[cC][bB][rzRZ]
+*.pdf
+*.jpg
+*.png
+*.webp
+*.[jJ][pP][eE][gG]
+*.[jJ][pP][gG]
+*.[wW][eE][bB][pP]
+*.[pP][nN][gG]
+*.[pP][dD][fF]
+*.[zZ][iI][pP]
+*.[rR][aA][rR]
+supabase/.temp/

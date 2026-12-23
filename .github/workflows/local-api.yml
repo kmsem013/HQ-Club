@@ -1,0 +1,24 @@
+name: Homologação Supabase local
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: npm ci
+      - run: supabase start > /dev/null
+      - run: |
+          eval "$(supabase status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=')"
+          LOCAL_ADMIN="$SERVICE_ROLE_KEY" node scripts/local-members.ts
+          unset SERVICE_ROLE_KEY
+          LOCAL_PUBLIC="$ANON_KEY" node tests/api.ts
+      - if: always()
+        run: supabase stop

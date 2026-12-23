@@ -1,0 +1,27 @@
+[
+  {
+    "title": "Tudo Morre / Mundo dos Vingadores",
+    "id": 1,
+    "sort_order": 1
+  },
+  {
+    "title": "Infinito",
+    "id": 2,
+    "sort_order": 2
+  },
+  {
+    "title": "As Incursões",
+    "id": 3,
+    "sort_order": 3
+  },
+  {
+    "title": "Tempo Esgotado",
+    "id": 4,
+    "sort_order": 4
+  },
+  {
+    "title": "Guerras Secretas",
+    "id": 5,
+    "sort_order": 5
+  }
+]

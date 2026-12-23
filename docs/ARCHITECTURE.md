@@ -1,0 +1,19 @@
+# Arquitetura
+
+O site é uma SPA sob /HQ-Club/. O bootstrap consome token_hash ou code e limpa a URL antes de montar HashRouter. O e-mail pertence a Auth. A chave pública identifica o projeto e as políticas decidem o que cada UUID ativo pode ver. Não há visitante. Uma consulta a club_members precede o restante do carregamento. Em produção o backend é fixo. Os interceptadores de rede pertencem exclusivamente ao Playwright.
+
+## Dados
+
+As migrations criam associações, perfis, preferências, catálogo, interações, buckets e publicação Realtime. A criação da associação instala o perfil e preferências. Apenas administração altera o catálogo. A autorização combina permissões por coluna, políticas RLS, validações de domínio e autoria derivada de auth.uid(). As atualizações de comentários excluídos são bloqueadas e a conversa preserva o lugar das respostas. Notas privadas não entram em feed público. A proteção de spoilers é visual.
+
+TanStack Query lê tabelas paginadas em blocos de 500, invalida dados em mudanças Realtime, foco e reconexão e consulta a cada 45 segundos. A versão inicial prioriza consistência para três leitores, recarregando a coleção por evento. Preferências usam atualização otimista com reversão. A RPC de progresso serializa por usuário e edição, confere revisão e aceita voltar páginas sem regredir a mais distante. A fila local contém ID, revisão, operação e página. Há debounce de 750 ms e tentativa de envio ao ocultar a aba, reconectar e desmontar. O fechamento pode impedir a última gravação. Não há cópia offline de HQs. Logout limpa pendências e cache. A interseção exige exatamente três leitores ativos. Contadores e conquistas são calculados dos registros confirmados.
+
+Use node scripts/schema.ts --types para gerar os tipos de linha das migrations via information_schema no PostgreSQL embarcado. O teste emula auth.uid(), papéis, publicação e tabelas de Storage. Não substitui a API de Auth, a entrega SMTP nem o serviço Storage. Para mudança editorial deliberada, revise a sequência em SPECIFICATION.md, rode node scripts/validate-catalog.ts --generate e revise o diff do catálogo e seed antes de reaplicar.
+
+## Leitura
+
+O importador padroniza ZIP e RAR em CBZ STORE, mantendo o conteúdo comprimido das imagens sem recodificação. PDF vira PNG de até 3000 px no lado maior via Poppler. O processo externo lê apenas arquivos locais confiáveis, sem shell e sem gravar entradas do arquivo em disco. Há limites de tempo, 180 MB de origem e imagens somadas, 32 MB por página, 32 MP por imagem, 250 páginas e 500 entradas. Entradas com caminhos de travessia, links ou caracteres escapados são rejeitadas. A capa é um WebP de largura 400. Não execute o importador em serviço público. PDFs ou arquivos desconhecidos exigem isolamento adicional do sistema operacional.
+
+StorageProvider obtém URL de 60 segundos, tenta renovar em 400/401/403 e baixa em fluxo com limite de tamanho e SHA-256. O arquivo precisa corresponder à normalização. ReaderAdapter carrega o fork local de Kthoom, com BookBinder, ordenador e worker BitJS. Não há seletor de arquivo, pilha, Drive ou leitor PDF no navegador. O binder entrega blobs, sem decodificar todo o livro. A tela monta a vizinhança da página atual, duas futuras e miniaturas visíveis. Ao desmontar revoga URLs e interrompe o worker. Ainda é necessário espaço para o CBZ e os blobs da edição aberta. O pico de memória depende do dispositivo e das dimensões das páginas.
+
+Use setas, H, +, −, toque, pinça ou controles. O modo duplo separa a capa e páginas largas e recua para simples em telas estreitas ou verticais. O leitor pede confirmação no final. As imagens de perfil são reprocessadas em Canvas a 512 px e gravadas no caminho do próprio UUID. O PNG social é gerado localmente sem conteúdo editorial protegido. A foto própria requer consentimento e o compartilhamento depende do navegador.

@@ -1,0 +1,48 @@
+{
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tanstack/react-query": "^5.108.9",
+    "lucide-react": "^1.95.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check src scripts tests --formatter-enabled=false --assist-enabled=false --diagnostic-level=error",
+    "test": "vitest run tests/unit.test.ts",
+    "test:e2e": "playwright test",
+    "comics:capacity": "node scripts/import-comics.ts capacity",
+    "comics:scan": "node scripts/import-comics.ts scan",
+    "comics:validate": "node scripts/import-comics.ts validate",
+    "comics:import": "node scripts/import-comics.ts import",
+    "comics:sync": "node scripts/import-comics.ts sync"
+  },
+  "name": "hq-club",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@electric-sql/pglite": "^0.6.4",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "pdf-lib": "^1.17.1",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

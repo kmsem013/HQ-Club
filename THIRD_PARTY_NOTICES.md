@@ -1,0 +1,6 @@
+# Licenças
+
+- [Kthoom](https://github.com/codedread/kthoom/tree/8534eba1a4e6de395a7e03a59ca9ed8904523111), commit 8534eba1a4e6de395a7e03a59ca9ed8904523111. MIT, Jeff Schiller e colaboradores. BitJS incluído no mesmo snapshot, MIT, Google Inc. e antimatter15. Avisos completos em public/kthoom/LICENSE.txt e public/kthoom/bitjs/LICENSE. Integração restrita em club.js. A fábrica de livros externos foi removida e o encerramento do worker foi adaptado.
+- Inter e Barlow Condensed distribuídas por Fontsource sob OFL 1.1. Licenças em public/licenses. Dependências de interface e respectivos avisos em public/licenses/packages.txt, gerados por node scripts/notices.mjs. As versões exatas das ferramentas estão em package-lock.json.
+- [libarchive](https://github.com/libarchive/libarchive) e bsdtar, família BSD, e [Poppler](https://poppler.freedesktop.org/), GPL, são executáveis do sistema instalados separadamente, fora da distribuição web. Sharp (Apache-2.0), fflate e fast-xml-parser (MIT) são ferramentas locais. PDF-lib (MIT) gera apenas fixtures. Os arquivos sintéticos dos testes são criados pelo projeto e podem ser reutilizados sob CC0.
+- Títulos e nomes editoriais identificam as obras dos respectivos titulares. A marca geométrica é original. Não há licença de redistribuição de páginas, capas ou retratos no repositório.

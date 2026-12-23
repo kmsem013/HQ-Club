@@ -1,0 +1,70 @@
+export type Rows = {
+  club_members: { user_id: string; participant: string; active: boolean };
+  profiles: { user_id: string; display_name: string; avatar_path: string | null; color: string };
+  reader_preferences: {
+    user_id: string;
+    mode: string;
+    fit: string;
+    zoom: number;
+    direction: string;
+    spoiler_protection: boolean;
+    keep_awake: boolean;
+  };
+  arcs: { id: number; title: string; sort_order: number };
+  comics: {
+    id: string;
+    reading_order: number;
+    series: string;
+    display_series: string;
+    issue_number: string;
+    publication_year: number;
+    arc_id: number;
+    writer: string;
+    title: string | null;
+    file_format: string | null;
+    file_path: string | null;
+    cover_path: string | null;
+    page_count: number | null;
+    checksum: string | null;
+    file_size: number | null;
+    availability: boolean;
+    is_optional: boolean;
+  };
+  reading_progress: {
+    user_id: string;
+    comic_id: string;
+    status: string;
+    current_page: number;
+    total_pages: number;
+    furthest_page: number;
+    revision: number;
+    updated_at: string;
+  };
+  notes: {
+    id: string;
+    user_id: string;
+    comic_id: string | null;
+    arc_id: number | null;
+    page: number | null;
+    body: string;
+    visibility: string;
+    created_at: string;
+    updated_at: string;
+  };
+  comments: {
+    id: string;
+    user_id: string;
+    comic_id: string;
+    parent_id: string | null;
+    page: number | null;
+    body: string;
+    is_spoiler: boolean;
+    deleted: boolean;
+    created_at: string;
+    updated_at: string;
+  };
+  comment_reactions: { comment_id: string; user_id: string };
+  ratings: { user_id: string; comic_id: string; stars: number };
+  favorites: { user_id: string; comic_id: string; visibility: string };
+  bookmarks: { id: string; user_id: string; comic_id: string; page: number; label: string };
+};
