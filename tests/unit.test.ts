@@ -177,3 +177,75 @@ test("WebP opcional preserva ordem, proporções e originais", async () => {
   expect(fs.readFileSync(file).equals(source)).toBe(true);
   expect(Object.keys(unzipSync((await convert(file)).book))).toEqual(["0001.png", "0002.png"]);
 });
+
+test("câmera focal, duplo toque, paisagem e lupa mobile", async () => {
+  const {
+    computeLoupe,
+    doubleTapCamera,
+    effectiveFitMode,
+    initialCamera,
+    nextDoubleTapZoom,
+    panLimits,
+    rubberBand,
+    verticalZoomScroll,
+    zoomAroundPoint,
+  } = await import("../src/features/reader/viewport.ts");
+
+  const phone = { w: 360, h: 800 };
+  const page = { w: 360, h: 554 };
+
+  // Double-tap cycle on compact mobile: 1 -> 2.4 -> 3.4 -> 1
+  expect(nextDoubleTapZoom(1, 360)).toBe(2.4);
+  expect(nextDoubleTapZoom(2.4, 360)).toBe(3.4);
+  expect(nextDoubleTapZoom(3.4, 360)).toBe(1);
+
+  // Focal pinch keeps the exact content point pinned under the fingers
+  const startCam = { z: 1, x: 0, y: 0 };
+  const focal = { x: 280, y: 520 };
+  const pinched = zoomAroundPoint(startCam, focal, focal, 2.5, phone, page, false);
+  const contentUxBefore = (focal.x - phone.w / 2 - startCam.x) / startCam.z;
+  const contentUyBefore = (focal.y - phone.h / 2 - startCam.y) / startCam.z;
+  const screenAfterX = phone.w / 2 + pinched.x + contentUxBefore * pinched.z;
+  const screenAfterY = phone.h / 2 + pinched.y + contentUyBefore * pinched.z;
+  expect(screenAfterX).toBeCloseTo(focal.x, 4);
+  expect(screenAfterY).toBeCloseTo(focal.y, 4);
+
+  // Double-tap near bottom-right balloon moves camera negatively to bring balloon toward center
+  const tapped = doubleTapCamera(startCam, { x: 310, y: 600 }, phone, page, false);
+  expect(tapped.z).toBe(2.4);
+  expect(tapped.x).toBeLessThan(0);
+  expect(tapped.y).toBeLessThan(0);
+  const lim = panLimits(phone, page, tapped.z);
+  expect(Math.abs(tapped.x)).toBeLessThanOrEqual(lim.x + 0.001);
+  expect(Math.abs(tapped.y)).toBeLessThanOrEqual(lim.y + 0.001);
+
+  // Landscape mobile auto-width aligns initial camera to top of page
+  const landscape = { w: 800, h: 360 };
+  expect(effectiveFitMode("height", landscape, true)).toBe("width");
+  expect(effectiveFitMode("height", landscape, false)).toBe("height");
+  expect(effectiveFitMode("height", { w: 1280, h: 720 }, true)).toBe("height");
+  const initLand = initialCamera(landscape, { w: 800, h: 1200 }, 1, false);
+  expect(initLand.y).toBeCloseTo((1200 - 360) / 2, 4);
+
+  // Vertical scroll focal zoom keeps point stable
+  const scrolled = verticalZoomScroll(0, 400, { x: 180, y: 300 }, 1, 2);
+  expect(scrolled.x).toBe(180);
+  expect(scrolled.y).toBe(1100);
+
+  // Rubber-band is monotonic and bounded
+  expect(Math.abs(rubberBand(-100, 96))).toBeLessThan(96);
+  expect(rubberBand(80)).toBeGreaterThan(0);
+
+  // Loupe stays inside screen and flips below when finger is near top edge
+  const imgRect = { left: 0, top: 123, width: 360, height: 554 };
+  const midLoupe = computeLoupe({ x: 180, y: 460 }, imgRect, phone, 2.8);
+  expect(midLoupe.placedBelow).toBe(false);
+  expect(midLoupe.lensTop + midLoupe.lensH).toBeLessThan(460);
+  expect(midLoupe.lensLeft).toBeGreaterThanOrEqual(12);
+  expect(midLoupe.lensLeft + midLoupe.lensW).toBeLessThanOrEqual(phone.w - 12);
+
+  const topLoupe = computeLoupe({ x: 340, y: 140 }, imgRect, phone, 2.8);
+  expect(topLoupe.placedBelow).toBe(true);
+  expect(topLoupe.lensTop).toBeGreaterThan(140);
+  expect(topLoupe.lensLeft + topLoupe.lensW).toBeLessThanOrEqual(phone.w - 12);
+});

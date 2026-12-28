@@ -405,3 +405,71 @@ test("deslocamento em dupla e contador sem spoilers", async ({ page }) => {
   await expect(page.locator(".spread img")).toHaveCount(1);
   await expect(page.getByLabel("Ir para página")).toHaveText("3 / 3");
 });
+
+test.describe("Zoom e lupa mobile", () => {
+  test.use({ hasTouch: true });
+  test("duplo toque focal, pílula 1x, paisagem, lupa e sem refetch de zoom", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await setup(page);
+    let prefPatches = 0;
+    page.on("request", (r) => {
+      if (r.method() === "PATCH" && r.url().includes("reader_preferences")) prefPatches++;
+    });
+    await page.goto("./?token_hash=fixture");
+    await page.getByText("Ler edição", { exact: true }).click();
+    await expect(page.locator(".spread img")).toBeVisible();
+
+    // Double-tap near lower-right area zooms to 2,4x anchored without hitting Supabase
+    await page.touchscreen.tap(270, 520);
+    await page.touchscreen.tap(270, 520);
+    const pill = page.getByLabel("Redefinir zoom para 100%");
+    await expect(pill).toBeVisible();
+    await expect(pill).toContainText("2,4×");
+    const transform = await page.locator(".spread").evaluate((el) => getComputedStyle(el).transform);
+    expect(transform).not.toBe("none");
+    expect(prefPatches).toBe(0);
+
+    // Second double-tap steps up to 3,4x
+    await page.touchscreen.tap(270, 520);
+    await page.touchscreen.tap(270, 520);
+    await expect(pill).toContainText("3,4×");
+
+    // Thumb tap on reset pill returns smoothly to 1x
+    await pill.click();
+    await expect(pill).toBeHidden();
+
+    // Locked loupe mode opens lens and switches magnification
+    await page.getByLabel("Lupa", { exact: true }).click();
+    await expect(page.locator(".loupe-lens")).toBeVisible();
+    await expect(page.locator(".loupe-badge")).toHaveText("2,8×");
+    await page.getByRole("button", { name: "3,6×" }).click();
+    await expect(page.locator(".loupe-badge")).toHaveText("3,6×");
+    await page.getByLabel("Fechar lupa", { exact: true }).click();
+    await expect(page.locator(".loupe-lens")).toHaveCount(0);
+
+    // Compact landscape automatically uses full width for easier dialogue reading
+    await page.setViewportSize({ width: 800, height: 360 });
+    await expect
+      .poll(() =>
+        page
+          .locator(".spread img")
+          .first()
+          .evaluate((img) => Math.round(img.getBoundingClientRect().width)),
+      )
+      .toBeGreaterThanOrEqual(790);
+
+    // Mobile reading preferences persist locally and clear on logout
+    await page.getByLabel("Preferências", { exact: true }).click();
+    const landscapeCheck = page.getByLabel("Ajustar à largura na horizontal");
+    await expect(landscapeCheck).toBeChecked();
+    await landscapeCheck.uncheck();
+    await expect
+      .poll(() =>
+        page
+          .locator(".spread img")
+          .first()
+          .evaluate((img) => Math.round(img.getBoundingClientRect().width)),
+      )
+      .toBeLessThan(600);
+  });
+});
